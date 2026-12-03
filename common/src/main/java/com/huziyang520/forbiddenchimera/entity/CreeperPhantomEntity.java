@@ -302,17 +302,17 @@ public class CreeperPhantomEntity extends AbstractChimeraPhantom implements GeoE
         ForbiddenChimeraConfig config = ForbiddenChimeraConfig.get();
 
         if (this.supportsKnightVariant()
-                && config.enableKnightVariant && config.knightVariantChance > 0.0D
-                && this.random.nextDouble() < config.knightVariantChance) {
+                && config.enableKnightVariantLive() && config.knightVariantChanceLive() > 0.0D
+                && this.random.nextDouble() < config.knightVariantChanceLive()) {
             this.knight = true;
             return;
         }
 
         if (!this.supportsSpearVariant()
-                || !config.enableSpearVariant || config.spearVariantChance <= 0.0D) {
+                || !config.enableSpearVariantLive() || config.spearVariantChanceLive() <= 0.0D) {
             return;
         }
-        if (this.random.nextDouble() >= config.spearVariantChance) {
+        if (this.random.nextDouble() >= config.spearVariantChanceLive()) {
             return;
         }
         this.setSpearStack(new ItemStack(SPEARS.get(this.random.nextInt(SPEARS.size()))));

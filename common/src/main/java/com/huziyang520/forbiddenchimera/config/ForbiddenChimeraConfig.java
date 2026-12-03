@@ -5,6 +5,7 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.huziyang520.forbiddenchimera.Constants;
+import com.huziyang520.keenlib.config.KeenConfig;
 import java.io.IOException;
 import java.io.Reader;
 import java.io.Writer;
@@ -92,6 +93,13 @@ public final class ForbiddenChimeraConfig {
     public int throwerThrowCooldownTicks = 160;
     /** Initial speed of a thrown creeper. */
     public double throwerThrowSpeed = 0.9D;
+    /**
+     * How close to the hover height the thrower has to be before it may release (in blocks).
+     *
+     * <p>Was a goal constant: with a tight tolerance the phantom circled forever when its approach point
+     * sat against a ceiling, and with a loose one it dropped the creeper from anywhere.
+     */
+    public double throwerHoverTolerance = 2.0D;
 
     // --- creeper phantom ---------------------------------------------------
     /** How many blocks above the target the dive starts. */
@@ -118,6 +126,21 @@ public final class ForbiddenChimeraConfig {
      * phantom simply keeps pressing and passes by the target once, then breaks off.
      */
     public int diverPassByTicks = 40;
+    /**
+     * How many blocks past the target the phantom has to travel before a dive counts as "flown past".
+     *
+     * <p>Was a goal constant. Raising it makes a dive that grazes the player keep pressing instead of
+     * breaking off on the first tick the distance grows again.
+     */
+    public double diverPassByOvershoot = 3.0D;
+    /**
+     * How long the phantom may spend climbing to its attack position before it attacks from where it is.
+     *
+     * <p>Was missing entirely: a ceiling, an overhang or a target that kept retreating could make the
+     * approach point unreachable, and the run then sat in the climb phase forever - no salvo, no dive,
+     * just a phantom circling at altitude. Reaching the timeout starts the run anyway.
+     */
+    public int diverClimbTimeoutTicks = 100;
     /**
      * 俯冲<b>开始前</b>先在就位点打几轮头颅（mob3 / mob4）。
      *
@@ -240,6 +263,20 @@ public final class ForbiddenChimeraConfig {
     public double nuclearApproachSpeed = 1.0D;
     /** How long it circles at altitude before committing to the attack. */
     public int nuclearCircleTicks = 40;
+    /**
+     * Horizontal radius of the circling orbit, in blocks.
+     *
+     * <p>Was a goal constant. It is the one number that decides whether the circling reads as "it is
+     * coming for me" or "it is flying away", so it belongs next to the other tuning knobs.
+     */
+    public double nuclearCircleRadius = 12.0D;
+    /**
+     * Ticks at the end of the hover spent standing still and turning to face the player.
+     *
+     * <p>Was a goal constant. The flight move control rewrites the body yaw from its steering target
+     * every tick, so this window is the only moment the boss can actually aim; 0 disables it.
+     */
+    public int nuclearAimTicks = 12;
     /** How long it hovers - the wing flap accelerates over exactly this span - before the charge. */
     public int nuclearHoverTicks = 80;
     /** Charge speed. It is a missile at this point; nothing about it is dodgeable. */
@@ -343,6 +380,16 @@ public final class ForbiddenChimeraConfig {
     /** Rarest of all: the nuclear variant is a spectacle, not a common encounter. */
     public int nuclearSpawnWeight = 1;
     public int endermanSpawnWeight = 3;
+    /**
+     * Spawn ring geometry around the player, in blocks.
+     *
+     * <p>Were spawner constants. They inherit the vanilla phantom's numbers (20 up, +15 jitter, 10
+     * sideways) and are exposed because a server that keeps its players underground needs a different
+     * ring to reach open sky.
+     */
+    public int chimeraSpawnHeight = 20;
+    public int chimeraSpawnHeightJitter = 15;
+    public int chimeraSpawnRadius = 10;
     /**
      * Additional group members are rolled exactly like the vanilla phantom
      * ({@code 1 + difficultyId} total), so only the leader's type is weighted.
@@ -517,5 +564,157 @@ public final class ForbiddenChimeraConfig {
     public static void resetDefaults() {
         instance = new ForbiddenChimeraConfig();
         save();
+    }
+
+    // --- 配置界面活取值 -------------------------------------------------------------------
+    //
+    // The keys below are the ones the config screen shows. They are read through KeenLib on every
+    // access instead of the field, so an edit in the screen applies to the next tick instead of the next
+    // restart. With no spec bound - a dedicated server, or a client without Forge Config API Port - the
+    // read falls through to this class's own JSON value, so server behaviour is unchanged.
+    //
+    // Everything not listed here keeps reading the plain field: it is either pure geometry or derived,
+    // and putting it in the screen would only invite people to break their own game.
+
+    /** KeenLib's view of this mod's config: the registered spec, or the JSON file behind it. */
+    private static KeenConfig keenCache;
+
+    private static KeenConfig keen() {
+        if (keenCache == null) {
+            keenCache = KeenConfig.create(Constants.MOD_ID);
+        }
+        return keenCache;
+    }
+
+    public boolean enablePhantomRiderCreeperLive() {
+        return keen().getBoolean("enablePhantomRiderCreeper", this.enablePhantomRiderCreeper);
+    }
+
+    public boolean enableCreeperThrowerPhantomLive() {
+        return keen().getBoolean("enableCreeperThrowerPhantom", this.enableCreeperThrowerPhantom);
+    }
+
+    public boolean enableCreeperPhantomLive() {
+        return keen().getBoolean("enableCreeperPhantom", this.enableCreeperPhantom);
+    }
+
+    public boolean enableLightningCreeperPhantomLive() {
+        return keen().getBoolean("enableLightningCreeperPhantom", this.enableLightningCreeperPhantom);
+    }
+
+    public boolean enableNuclearCreeperPhantomLive() {
+        return keen().getBoolean("enableNuclearCreeperPhantom", this.enableNuclearCreeperPhantom);
+    }
+
+    public boolean enableEndermanPhantomLive() {
+        return keen().getBoolean("enableEndermanPhantom", this.enableEndermanPhantom);
+    }
+
+    public boolean attackCreativePlayersLive() {
+        return keen().getBoolean("attackCreativePlayers", this.attackCreativePlayers);
+    }
+
+    public boolean chimeraSpawnerUsesPhantomGameRuleLive() {
+        return keen().getBoolean("chimeraSpawnerUsesPhantomGameRule", this.chimeraSpawnerUsesPhantomGameRule);
+    }
+
+    public int vanillaSpawnWeightLive() {
+        return keen().getInt("vanillaSpawnWeight", this.vanillaSpawnWeight);
+    }
+
+    public int riderSpawnWeightLive() {
+        return keen().getInt("riderSpawnWeight", this.riderSpawnWeight);
+    }
+
+    public int throwerSpawnWeightLive() {
+        return keen().getInt("throwerSpawnWeight", this.throwerSpawnWeight);
+    }
+
+    public int diverSpawnWeightLive() {
+        return keen().getInt("diverSpawnWeight", this.diverSpawnWeight);
+    }
+
+    public int lightningDiverSpawnWeightLive() {
+        return keen().getInt("lightningDiverSpawnWeight", this.lightningDiverSpawnWeight);
+    }
+
+    public int nuclearSpawnWeightLive() {
+        return keen().getInt("nuclearSpawnWeight", this.nuclearSpawnWeight);
+    }
+
+    public int endermanSpawnWeightLive() {
+        return keen().getInt("endermanSpawnWeight", this.endermanSpawnWeight);
+    }
+
+    public int chimeraSpawnHeightLive() {
+        return keen().getInt("chimeraSpawnHeight", this.chimeraSpawnHeight);
+    }
+
+    public int chimeraSpawnHeightJitterLive() {
+        return keen().getInt("chimeraSpawnHeightJitter", this.chimeraSpawnHeightJitter);
+    }
+
+    public int chimeraSpawnRadiusLive() {
+        return keen().getInt("chimeraSpawnRadius", this.chimeraSpawnRadius);
+    }
+
+    public boolean enableSpearVariantLive() {
+        return keen().getBoolean("enableSpearVariant", this.enableSpearVariant);
+    }
+
+    public double spearVariantChanceLive() {
+        return keen().getDouble("spearVariantChance", this.spearVariantChance);
+    }
+
+    public boolean enableKnightVariantLive() {
+        return keen().getBoolean("enableKnightVariant", this.enableKnightVariant);
+    }
+
+    public double knightVariantChanceLive() {
+        return keen().getDouble("knightVariantChance", this.knightVariantChance);
+    }
+
+    public double throwerHoverToleranceLive() {
+        return keen().getDouble("throwerHoverTolerance", this.throwerHoverTolerance);
+    }
+
+    public double diverClimbHeightLive() {
+        return keen().getDouble("diverClimbHeight", this.diverClimbHeight);
+    }
+
+    public double diverDiveSpeedLive() {
+        return keen().getDouble("diverDiveSpeed", this.diverDiveSpeed);
+    }
+
+    public int diverClimbTimeoutTicksLive() {
+        return keen().getInt("diverClimbTimeoutTicks", this.diverClimbTimeoutTicks);
+    }
+
+    public double diverPassByOvershootLive() {
+        return keen().getDouble("diverPassByOvershoot", this.diverPassByOvershoot);
+    }
+
+    public double nuclearCircleRadiusLive() {
+        return keen().getDouble("nuclearCircleRadius", this.nuclearCircleRadius);
+    }
+
+    public int nuclearAimTicksLive() {
+        return keen().getInt("nuclearAimTicks", this.nuclearAimTicks);
+    }
+
+    public double nuclearExplosionRadiusLive() {
+        return keen().getDouble("nuclearExplosionRadius", this.nuclearExplosionRadius);
+    }
+
+    public double skullExplosionRadiusLive() {
+        return keen().getDouble("skullExplosionRadius", this.skullExplosionRadius);
+    }
+
+    public double bossExplosionDamageFactorLive() {
+        return keen().getDouble("bossExplosionDamageFactor", this.bossExplosionDamageFactor);
+    }
+
+    public double riderExplosionDamageFactorLive() {
+        return keen().getDouble("riderExplosionDamageFactor", this.riderExplosionDamageFactor);
     }
 }

@@ -65,9 +65,11 @@ public enum ChimeraVariant {
      * two carriers are disabled) the phantom stays vanilla rather than becoming a chimera.
      */
     public static ChimeraVariant roll(RandomSource random, ForbiddenChimeraConfig config) {
-        int vanillaWeight = Math.max(0, config.vanillaSpawnWeight);
-        int riderWeight = config.enablePhantomRiderCreeper ? Math.max(0, config.riderSpawnWeight) : 0;
-        int throwerWeight = config.enableCreeperThrowerPhantom ? Math.max(0, config.throwerSpawnWeight) : 0;
+        int vanillaWeight = Math.max(0, config.vanillaSpawnWeightLive());
+        int riderWeight = config.enablePhantomRiderCreeperLive()
+                ? Math.max(0, config.riderSpawnWeightLive()) : 0;
+        int throwerWeight = config.enableCreeperThrowerPhantomLive()
+                ? Math.max(0, config.throwerSpawnWeightLive()) : 0;
         int total = vanillaWeight + riderWeight + throwerWeight;
         if (total <= 0) {
             return VANILLA;

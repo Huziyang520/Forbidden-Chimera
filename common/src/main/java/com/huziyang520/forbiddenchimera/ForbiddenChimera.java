@@ -1,5 +1,6 @@
 package com.huziyang520.forbiddenchimera;
 
+import com.huziyang520.forbiddenchimera.config.ChimeraConfigOptions;
 import com.huziyang520.forbiddenchimera.config.ForbiddenChimeraConfig;
 import com.huziyang520.forbiddenchimera.platform.Services;
 import com.huziyang520.forbiddenchimera.platform.services.EntityRegistrar;
@@ -32,6 +33,9 @@ public final class ForbiddenChimera {
         initialised = true;
 
         ForbiddenChimeraConfig.load(configDir);
+        // After load(): KeenLib's one-shot migration copies the values the player already has in the JSON
+        // file into the config spec the screen edits, so nobody loses a tuned value by upgrading.
+        ChimeraConfigOptions.register();
         ModEntities.register(entityRegistrar);
         ModItems.register(itemRegistrar);
 

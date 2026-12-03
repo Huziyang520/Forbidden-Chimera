@@ -20,6 +20,9 @@ dependencies {
     // GeckoLib drives the Creeper Phantom's animated model. `common` compiles against NeoForm, so the
     // NeoForge build of GeckoLib is the closest match; both loaders expose the same com.geckolib API.
     compileOnly files('../libs/geckolib-neoforge-26.3-5.5.6.jar')
+    // KeenLib supplies the config screen plumbing (loader native screen on NeoForge, Forge Config API
+    // Port on Fabric) and the JSON config backend. Required at runtime, never shipped inside our jar.
+    compileOnly files('../libs/keenlib-neoforge-26.3-0.4.1.263.jar')
 }
 
 configurations {

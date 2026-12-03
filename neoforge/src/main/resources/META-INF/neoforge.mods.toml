@@ -35,3 +35,10 @@ type = "required"
 versionRange = "[5.5.6,)"
 ordering = "AFTER"
 side = "BOTH"
+# KeenLib owns the config storage and the native config screen entry, so it loads first as well.
+[[dependencies.${mod_id}]]
+modId = "keenlib"
+type = "required"
+versionRange = "[0.4.1,)"
+ordering = "AFTER"
+side = "BOTH"

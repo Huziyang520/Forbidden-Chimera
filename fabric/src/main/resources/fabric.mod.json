@@ -29,6 +29,7 @@
         "fabricloader": ">=${fabric_loader_version}",
         "fabric-api": "*",
         "geckolib": ">=5.5.6",
+        "keenlib": ">=0.4.1",
         "minecraft": "~${minecraft_version}",
         "java": ">=${java_version}"
     }

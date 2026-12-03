@@ -9,6 +9,8 @@ dependencies {
     // GeckoLib only animates the Creeper Phantom; mob1/mob2 reuse the vanilla phantom model.
     // Plain `implementation`: 26.3 Loom has no modImplementation (official names, nothing to remap).
     implementation files('../libs/geckolib-fabric-26.3-5.5.6.jar')
+    // Required prerequisite: config storage plus the native config screen (through Forge Config API Port).
+    implementation files('../libs/keenlib-fabric-26.3-0.4.1.263.jar')
 }
 
 loom {
