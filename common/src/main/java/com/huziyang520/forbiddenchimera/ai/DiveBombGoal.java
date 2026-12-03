@@ -43,14 +43,13 @@ public class DiveBombGoal extends Goal {
     /** 俯冲之前的前置开火阶段：在就位点悬停，按间隔打出若干颗头颅，打完才冲锋。 */
     private static final int PHASE_SALVO = 2;
 
-    /** Horizontal distance past the closest approach that counts as "flown past the player", in blocks. */
-    private static final double PASS_BY_OVERSHOOT = 3.0D;
     /** 开火阶段在预期耗时之外额外允许的等待 tick 数，避免距离/冷却不满足时卡死。 */
     private static final int SALVO_TIMEOUT_SLACK = 40;
-
     private final CreeperPhantomEntity mob;
     private int phase = PHASE_CLIMB;
     private int diveTicks;
+    /** Ticks spent in the climb phase of the current run, for the timeout. */
+    private int climbTicks;
     /** 开火阶段已经打出去的头颅数。 */
     private int salvoFired;
     /** 开火阶段已经过去的 tick 数，用于发射间隔与超时兜底。 */
@@ -90,6 +89,7 @@ public class DiveBombGoal extends Goal {
     @Override
     public void start() {
         this.phase = PHASE_CLIMB;
+        this.climbTicks = 0;
         this.salvoFired = 0;
         this.salvoTicks = 0;
         this.firedThisRun = false;
@@ -100,6 +100,7 @@ public class DiveBombGoal extends Goal {
     @Override
     public void stop() {
         this.phase = PHASE_CLIMB;
+        this.climbTicks = 0;
         this.diveTicks = 0;
         this.salvoFired = 0;
         this.salvoTicks = 0;
@@ -136,7 +137,7 @@ public class DiveBombGoal extends Goal {
 
         this.approachPoint = new Vec3(
                 target.getX() + dirX * config.diverApproachOffset,
-                target.getY() + config.diverClimbHeight,
+                target.getY() + config.diverClimbHeightLive(),
                 target.getZ() + dirZ * config.diverApproachOffset);
     }
 
@@ -152,13 +153,17 @@ public class DiveBombGoal extends Goal {
         this.mob.getLookControl().setLookAt(target, 40.0F, 40.0F);
 
         if (this.phase == PHASE_CLIMB) {
+            this.climbTicks++;
             this.mob.flyTowards(this.approachPoint.x, this.approachPoint.y, this.approachPoint.z,
                     config.diverClimbSpeed);
             double dx = this.mob.getX() - this.approachPoint.x;
             double dz = this.mob.getZ() - this.approachPoint.z;
             boolean inPosition = dx * dx + dz * dz <= 4.0D
                     && this.mob.getY() >= this.approachPoint.y - 1.0D;
-            if (inPosition) {
+            // Timeout: a ceiling, a ledge or a target that keeps retreating can make the approach point
+            // unreachable, and without this the run would sit in the climb phase forever - no salvo, no
+            // dive. Giving up early turns it into an attack from wherever the phantom managed to climb to.
+            if (inPosition || this.climbTicks > config.diverClimbTimeoutTicksLive()) {
                 this.beginSalvo();
             }
             return;
@@ -238,7 +243,7 @@ public class DiveBombGoal extends Goal {
 
     private void tickDive(LivingEntity target, ForbiddenChimeraConfig config) {
         this.diveTicks++;
-        this.mob.flyTowards(target.getX(), target.getY(0.5D), target.getZ(), config.diverDiveSpeed);
+        this.mob.flyTowards(target.getX(), target.getY(0.5D), target.getZ(), config.diverDiveSpeedLive());
 
         // 俯冲阶段不再发射：头颅已经在开火阶段打完，冲锋不会冲进自己刚打出去的爆炸里。
 
@@ -258,7 +263,8 @@ public class DiveBombGoal extends Goal {
         this.closestApproach = Math.min(this.closestApproach, distance);
 
         // Flew past the player: it is now moving away again after having been closer than before.
-        boolean passedBy = this.firedThisRun && distance > this.closestApproach + PASS_BY_OVERSHOOT;
+        boolean passedBy = this.firedThisRun
+                && distance > this.closestApproach + config.diverPassByOvershootLive();
         boolean spent = this.diveTicks > config.diverMaxDiveTicks
                 || (this.firedThisRun && this.diveTicks > config.diverPassByTicks);
         if (passedBy || spent) {
@@ -269,6 +275,7 @@ public class DiveBombGoal extends Goal {
     /** Ends the run and hands the cooldown to the entity, where it cannot freeze. */
     private void endRun(ForbiddenChimeraConfig config) {
         this.phase = PHASE_CLIMB;
+        this.climbTicks = 0;
         this.salvoFired = 0;
         this.salvoTicks = 0;
         this.firedThisRun = false;

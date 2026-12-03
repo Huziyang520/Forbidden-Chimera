@@ -22,8 +22,7 @@ import net.minecraft.world.entity.monster.Phantom;
  */
 public class ThrowerDropGoal extends Goal {
 
-    /** How close to the hover height the phantom must be before it may drop (in blocks). */
-    private static final double HOVER_TOLERANCE = 2.0D;
+    /** Hover tolerance is a config value ({@code throwerHoverTolerance}); see ForbiddenChimeraConfig. */
 
     private final Phantom phantom;
     private final ChimeraPhantom chimera;
@@ -61,8 +60,8 @@ public class ThrowerDropGoal extends Goal {
         this.steering.flyTowards(target.getX(), target.getY() + config.throwerHoverHeight, target.getZ(),
                 config.throwerApproachSpeed);
 
-        boolean aboveThePlayer =
-                this.phantom.getY() >= target.getY() + config.throwerHoverHeight - HOVER_TOLERANCE;
+        boolean aboveThePlayer = this.phantom.getY()
+                >= target.getY() + config.throwerHoverHeight - config.throwerHoverToleranceLive();
         if (aboveThePlayer && this.chimera.forbiddenChimera$canThrow()) {
             this.chimera.forbiddenChimera$dropCargo(target);
         }

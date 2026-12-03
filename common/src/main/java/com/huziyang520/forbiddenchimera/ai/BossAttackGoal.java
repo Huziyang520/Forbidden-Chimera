@@ -268,9 +268,22 @@ public class BossAttackGoal extends Goal {
             this.mob.fireWitherVolleyShot(target);
             this.shotsFired++;
         }
-        if (this.phaseTicks > SALVO_TICKS) {
+        if (this.phaseTicks > salvoPhaseTicks(config)) {
             this.enterRocket();
         }
+    }
+
+    /**
+     * How long the salvo phase runs.
+     *
+     * <p>Not a plain constant: the last shot leaves at {@code SALVO_FIRST_TICK + count * interval}, so a
+     * config with a bigger count or interval would otherwise end the phase (and the clip) before the shots
+     * it asked for ever left. The animation floor stays the minimum.
+     */
+    private static int salvoPhaseTicks(ForbiddenChimeraConfig config) {
+        int lastShot = SALVO_FIRST_TICK
+                + Math.max(0, config.bossSalvoCount) * Math.max(1, config.bossSalvoIntervalTicks);
+        return Math.max(SALVO_TICKS, lastShot + 2);
     }
 
     /** Dragon fireballs only while the modelled jaws are open. */
@@ -283,9 +296,16 @@ public class BossAttackGoal extends Goal {
                 this.shotsFired++;
             }
         }
-        if (this.phaseTicks > DRAGON_BREATH_TICKS) {
+        if (this.phaseTicks > dragonBreathPhaseTicks(config)) {
             this.enterRocket();
         }
+    }
+
+    /** Same adaptive window as the salvo: the clip length is a floor, the last requested shot wins. */
+    private static int dragonBreathPhaseTicks(ForbiddenChimeraConfig config) {
+        int lastShot = Math.max(0, config.bossDragonBreathFirstTick)
+                + Math.max(0, config.bossDragonBreathCount) * Math.max(1, config.bossDragonBreathIntervalTicks);
+        return Math.max(DRAGON_BREATH_TICKS, lastShot + 2);
     }
 
     private void tickDarkness(ForbiddenChimeraConfig config) {
@@ -386,11 +406,20 @@ public class BossAttackGoal extends Goal {
 
     private void tickSonicBoom(LivingEntity target, ForbiddenChimeraConfig config) {
         this.mob.flyTowards(this.mob.getX(), this.mob.getY(), this.mob.getZ(), 0.0D);
-        if (!this.sonicBoomFired && this.phaseTicks >= config.bossSonicBoomTick) {
+        int fireTick = Math.max(0, config.bossSonicBoomTick);
+        if (!this.sonicBoomFired && this.phaseTicks >= fireTick) {
             this.sonicBoomFired = true;
-            this.mob.sonicBoom(target);
+            // Re-check the reach here, not only when the phase started: the wind up is about a second, and
+            // a target that walked out of range during it must not still take 10 damage from a particle
+            // line drawn across the map. Out of range simply means the scream misses.
+            if (this.mob.inSonicBoomRange(target)) {
+                this.mob.sonicBoom(target);
+            }
         }
-        if (this.phaseTicks > SONIC_BOOM_TICKS) {
+        // Adaptive window: a config tick longer than the clip floor must still be reached, otherwise the
+        // phase ends first and the move plays its animation and sound without ever dealing damage.
+        int phaseTicks = Math.max(SONIC_BOOM_TICKS, fireTick + 2);
+        if (this.phaseTicks > phaseTicks) {
             this.enterOrbit();
         }
     }

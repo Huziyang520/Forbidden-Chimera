@@ -74,15 +74,19 @@ public final class ChimeraFire {
                         continue;
                     }
                     cursor.set(origin.getX() + offsetX, origin.getY() + offsetY, origin.getZ() + offsetZ);
-                    if (!level.getBlockState(cursor).isAir()) {
+                    // Snapshot before any query: MutableBlockPos#below() moves the cursor itself and
+                    // returns the same instance, so using cursor for the support check would leave it
+                    // sitting on the ground block and the fire would replace that block.
+                    BlockPos here = cursor.immutable();
+                    if (!level.getBlockState(here).isAir()) {
                         continue;
                     }
-                    if (!level.getBlockState(cursor.below()).isSolidRender()) {
+                    if (!level.getBlockState(here.below()).isSolidRender()) {
                         continue;
                     }
-                    BlockState fire = BaseFireBlock.getState(level, cursor);
-                    if (fire.canSurvive(level, cursor)) {
-                        level.setBlockAndUpdate(cursor, fire);
+                    BlockState fire = BaseFireBlock.getState(level, here);
+                    if (fire.canSurvive(level, here)) {
+                        level.setBlockAndUpdate(here, fire);
                     }
                 }
             }

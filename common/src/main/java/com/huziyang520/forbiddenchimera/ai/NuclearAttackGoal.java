@@ -34,19 +34,15 @@ public class NuclearAttackGoal extends Goal {
     private static final int PHASE_HOVER = 1;
     private static final int PHASE_CHARGE = 2;
 
-    /** Horizontal radius of the circling orbit around the target. */
-    private static final double CIRCLE_RADIUS = 12.0D;
     /** Radians of orbit travelled per tick; keeps the circling slow and readable. */
     private static final double CIRCLE_SPEED = 0.05D;
+    /** Horizontal orbit radius default is a config value ({@code nuclearCircleRadius}). */
     /**
      * Ticks at the end of the hover spent standing still and turning to face the player.
      *
-     * <p>Without it the mob never actually aims: the flight move control overwrites the body yaw with
-     * the direction it is travelling every tick, so as long as the hover keeps steering, the look
-     * control can never win. Stopping the movement first is what lets the body line up with the player
-     * before the charge.
+     * <p>Config value now ({@code nuclearAimTicks}): without this window the mob never actually aims,
+     * because the flight move control overwrites the body yaw with its travel direction every tick.
      */
-    private static final int AIM_TICKS = 12;
     /**
      * Horizontal stand-off kept between the mob and its steering point during the dive.
      *
@@ -143,8 +139,9 @@ public class NuclearAttackGoal extends Goal {
 
     private void tickCircle(LivingEntity target, ForbiddenChimeraConfig config) {
         double angle = this.circleStartAngle + (this.mob.tickCount - this.circleStartTick) * CIRCLE_SPEED;
-        double x = target.getX() + Math.cos(angle) * CIRCLE_RADIUS;
-        double z = target.getZ() + Math.sin(angle) * CIRCLE_RADIUS;
+        double radius = Math.max(1.0D, config.nuclearCircleRadiusLive());
+        double x = target.getX() + Math.cos(angle) * radius;
+        double z = target.getZ() + Math.sin(angle) * radius;
         this.mob.flyTowards(x, target.getY() + config.nuclearHoverHeight, z, config.nuclearApproachSpeed);
 
         if (this.phaseTicks >= config.nuclearCircleTicks) {
@@ -166,7 +163,8 @@ public class NuclearAttackGoal extends Goal {
         }
 
         // The last stretch is spent parked and facing the player, so the dive reads as "locked on".
-        int aimFrom = Math.max(0, config.nuclearHoverTicks - AIM_TICKS);
+        int aimTicks = Math.max(0, config.nuclearAimTicksLive());
+        int aimFrom = Math.max(0, config.nuclearHoverTicks - aimTicks);
         if (this.phaseTicks > aimFrom) {
             this.parkAndFace(target);
             return;
@@ -285,9 +283,9 @@ public class NuclearAttackGoal extends Goal {
         double x = this.mob.getX();
         double y = this.mob.getY();
         double z = this.mob.getZ();
-        ChimeraExplosion.explode(serverLevel, this.mob, x, y, z, (float) config.nuclearExplosionRadius);
+        ChimeraExplosion.explode(serverLevel, this.mob, x, y, z, (float) config.nuclearExplosionRadiusLive());
         // A plain explosion does not set anything on fire, and this one is meant to be a small nuke.
-        ChimeraFire.burnAfterExplosion(serverLevel, x, y, z, config.nuclearExplosionRadius,
+        ChimeraFire.burnAfterExplosion(serverLevel, x, y, z, config.nuclearExplosionRadiusLive(),
                 config.nuclearExplosionFireTicks, config.nuclearExplosionFireChance);
         this.mob.kill(serverLevel);
     }

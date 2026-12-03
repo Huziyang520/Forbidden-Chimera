@@ -42,7 +42,7 @@ public final class ChimeraTargeting {
      * they are not playing.
      */
     public static @Nullable LivingEntity filter(Mob mob, @Nullable LivingEntity target) {
-        return filter(mob, target, ForbiddenChimeraConfig.get().attackCreativePlayers);
+        return filter(mob, target, ForbiddenChimeraConfig.get().attackCreativePlayersLive());
     }
 
     /**

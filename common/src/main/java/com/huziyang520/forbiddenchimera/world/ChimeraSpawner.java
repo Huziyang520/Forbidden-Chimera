@@ -54,10 +54,7 @@ public final class ChimeraSpawner {
     private static final int ATTEMPT_DELAY_JITTER_TICKS = 60 * 20;
     /** Vanilla insomnia threshold, in ticks of {@code TIME_SINCE_REST}. */
     private static final int INSOMNIA_THRESHOLD = 72000;
-    /** Vanilla spawn ring around the player. */
-    private static final int MIN_SPAWN_HEIGHT = 20;
-    private static final int SPAWN_HEIGHT_JITTER = 15;
-    private static final int SPAWN_OFFSET_RADIUS = 10;
+    /** The spawn ring itself lives in config ({@code chimeraSpawnHeight*} / {@code chimeraSpawnRadius}). */
 
     private ChimeraSpawner() {
     }
@@ -77,7 +74,7 @@ public final class ChimeraSpawner {
         // Phantoms are gated behind their own game rule; the chimeras inherit it so server owners can
         // still switch the whole mechanic off. The toggle exists so a server owner who wants the
         // chimeras to ignore the vanilla phantom rule can decouple them.
-        if (ForbiddenChimeraConfig.get().chimeraSpawnerUsesPhantomGameRule
+        if (ForbiddenChimeraConfig.get().chimeraSpawnerUsesPhantomGameRuleLive()
                 && !level.getGameRules().get(GameRules.SPAWN_PHANTOMS)) {
             return nextTick;
         }
@@ -124,9 +121,12 @@ public final class ChimeraSpawner {
                 continue;
             }
 
-            BlockPos spawnPos = playerPos.above(MIN_SPAWN_HEIGHT + random.nextInt(SPAWN_HEIGHT_JITTER))
-                    .east(-SPAWN_OFFSET_RADIUS + random.nextInt(SPAWN_OFFSET_RADIUS * 2 + 1))
-                    .south(-SPAWN_OFFSET_RADIUS + random.nextInt(SPAWN_OFFSET_RADIUS * 2 + 1));
+            int ringHeight = Math.max(1, config.chimeraSpawnHeightLive());
+            int ringJitter = Math.max(1, config.chimeraSpawnHeightJitterLive());
+            int ringRadius = Math.max(0, config.chimeraSpawnRadiusLive());
+            BlockPos spawnPos = playerPos.above(ringHeight + random.nextInt(ringJitter))
+                    .east(-ringRadius + random.nextInt(ringRadius * 2 + 1))
+                    .south(-ringRadius + random.nextInt(ringRadius * 2 + 1));
 
             Candidate candidate = pick(candidates, random);
 
@@ -154,30 +154,36 @@ public final class ChimeraSpawner {
         // 纯原版幻翼（不携带货物）。它在表里是<b>有意</b>存在的：没有这一项时，自然生成的幻翼
         // 100% 都是嵌合体，原版幻翼等于从世界里消失；玩家要的是"嵌合体替代原版刷怪器"，
         // 不是"嵌合体顶掉原版幻翼"。
-        if (config.vanillaSpawnWeight > 0) {
-            candidates.add(new Candidate(ChimeraVariant.VANILLA, null, config.vanillaSpawnWeight));
+        int vanillaWeight = config.vanillaSpawnWeightLive();
+        if (vanillaWeight > 0) {
+            candidates.add(new Candidate(ChimeraVariant.VANILLA, null, vanillaWeight));
         }
-        if (config.enablePhantomRiderCreeper && config.riderSpawnWeight > 0) {
-            candidates.add(new Candidate(ChimeraVariant.RIDER, null, config.riderSpawnWeight));
+        int riderWeight = config.riderSpawnWeightLive();
+        if (config.enablePhantomRiderCreeperLive() && riderWeight > 0) {
+            candidates.add(new Candidate(ChimeraVariant.RIDER, null, riderWeight));
         }
-        if (config.enableCreeperThrowerPhantom && config.throwerSpawnWeight > 0) {
-            candidates.add(new Candidate(ChimeraVariant.THROWER, null, config.throwerSpawnWeight));
+        int throwerWeight = config.throwerSpawnWeightLive();
+        if (config.enableCreeperThrowerPhantomLive() && throwerWeight > 0) {
+            candidates.add(new Candidate(ChimeraVariant.THROWER, null, throwerWeight));
         }
-        if (config.enableCreeperPhantom && config.diverSpawnWeight > 0) {
-            candidates.add(new Candidate(ChimeraVariant.UNDECIDED, ModEntities.creeperPhantom(),
-                    config.diverSpawnWeight));
+        int diverWeight = config.diverSpawnWeightLive();
+        if (config.enableCreeperPhantomLive() && diverWeight > 0) {
+            candidates.add(new Candidate(ChimeraVariant.UNDECIDED, ModEntities.creeperPhantom(), diverWeight));
         }
-        if (config.enableLightningCreeperPhantom && config.lightningDiverSpawnWeight > 0) {
+        int lightningWeight = config.lightningDiverSpawnWeightLive();
+        if (config.enableLightningCreeperPhantomLive() && lightningWeight > 0) {
             candidates.add(new Candidate(ChimeraVariant.UNDECIDED, ModEntities.lightningCreeperPhantom(),
-                    config.lightningDiverSpawnWeight));
+                    lightningWeight));
         }
-        if (config.enableNuclearCreeperPhantom && config.nuclearSpawnWeight > 0) {
+        int nuclearWeight = config.nuclearSpawnWeightLive();
+        if (config.enableNuclearCreeperPhantomLive() && nuclearWeight > 0) {
             candidates.add(new Candidate(ChimeraVariant.UNDECIDED, ModEntities.nuclearCreeperPhantom(),
-                    config.nuclearSpawnWeight));
+                    nuclearWeight));
         }
-        if (config.enableEndermanPhantom && config.endermanSpawnWeight > 0) {
+        int endermanWeight = config.endermanSpawnWeightLive();
+        if (config.enableEndermanPhantomLive() && endermanWeight > 0) {
             candidates.add(new Candidate(ChimeraVariant.UNDECIDED, ModEntities.endermanPhantom(),
-                    config.endermanSpawnWeight));
+                    endermanWeight));
         }
         return candidates;
     }

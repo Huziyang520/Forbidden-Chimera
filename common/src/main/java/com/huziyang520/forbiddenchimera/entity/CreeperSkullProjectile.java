@@ -62,6 +62,9 @@ public class CreeperSkullProjectile extends AbstractHurtingProjectile implements
         return ClipContext.Block.COLLIDER;
     }
 
+    /** Guards against a hit and the lifetime expiry both detonating on the same tick. */
+    private boolean detonated;
+
     /** A creeper skull should not catch fire mid flight. */
     @Override
     protected boolean shouldBurn() {
@@ -79,7 +82,7 @@ public class CreeperSkullProjectile extends AbstractHurtingProjectile implements
      * <p>Overridden by the lightning variant, which hits harder.
      */
     protected float explosionRadius() {
-        return (float) ForbiddenChimeraConfig.get().skullExplosionRadius;
+        return (float) ForbiddenChimeraConfig.get().skullExplosionRadiusLive();
     }
 
     /**
@@ -177,6 +180,13 @@ public class CreeperSkullProjectile extends AbstractHurtingProjectile implements
     }
 
     private void detonate() {
+        // A hit and the lifetime expiry can land on the same tick: Projectile#tick runs onHit first and
+        // this method discards the entity, after which tick() still checks the lifetime and would blow up
+        // a second time at the same spot. The flag makes the blast exactly once per skull.
+        if (this.detonated) {
+            return;
+        }
+        this.detonated = true;
         if (this.level() instanceof ServerLevel serverLevel) {
             // The shooter is credited as the blast source and is the one entity the explosion barely
             // hurts, so a diving Creeper Phantom no longer kills itself with its own missile.

@@ -85,10 +85,11 @@ public class ChimeraPlayerTargetGoal extends Goal {
         if (!player.isAlive() || player.isSpectator()) {
             return false;
         }
-        if (player.isCreative() && !ForbiddenChimeraConfig.get().attackCreativePlayers) {
+        boolean attackCreative = ForbiddenChimeraConfig.get().attackCreativePlayersLive();
+        if (player.isCreative() && !attackCreative) {
             return false;
         }
-        if (player.getAbilities().invulnerable && !ForbiddenChimeraConfig.get().attackCreativePlayers) {
+        if (player.getAbilities().invulnerable && !attackCreative) {
             return false;
         }
         double range = this.mob.getAttributeValue(Attributes.FOLLOW_RANGE);

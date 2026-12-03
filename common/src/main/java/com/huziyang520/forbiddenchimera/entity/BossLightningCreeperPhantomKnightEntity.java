@@ -205,7 +205,7 @@ public class BossLightningCreeperPhantomKnightEntity extends LightningCreeperPha
     @Override
     public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
         if (source.is(DamageTypeTags.IS_EXPLOSION)) {
-            damage *= (float) ForbiddenChimeraConfig.get().bossExplosionDamageFactor;
+            damage *= (float) ForbiddenChimeraConfig.get().bossExplosionDamageFactorLive();
         }
         return super.hurtServer(level, source, damage);
     }
@@ -272,17 +272,41 @@ public class BossLightningCreeperPhantomKnightEntity extends LightningCreeperPha
      * carries on".
      */
     private static final String RIDER_GIVEN_KEY = "ForbiddenChimeraRiderGiven";
+    /**
+     * NBT keys for the side arm cadence and the wither-volley head cursor.
+     *
+     * <p>Same reason the parent class persists its cooldowns: a chunk reload creates a fresh instance, so
+     * an unpersisted {@code sideArmCooldown} comes back as 0 and {@code tick()} fires the first lightning
+     * skull immediately - the player unloads and reloads the area and gets shot in the face on the first
+     * tick. The head counters are persisted so the six-head alternating pattern keeps walking instead of
+     * restarting from the left head after every reload. Part of the save format: never rename them.
+     */
+    private static final String SIDE_ARM_COOLDOWN_KEY = "ForbiddenChimeraSideArmCooldown";
+    private static final String SIDE_ARM_AGE_KEY = "ForbiddenChimeraSideArmAge";
+    private static final String WITHER_SIDE_KEY = "ForbiddenChimeraWitherSide";
+    private static final String WITHER_HEAD_KEY = "ForbiddenChimeraWitherHead";
 
     @Override
     protected void addAdditionalSaveData(ValueOutput output) {
         super.addAdditionalSaveData(output);
         output.putBoolean(RIDER_GIVEN_KEY, this.riderInitialised);
+        output.putInt(SIDE_ARM_COOLDOWN_KEY, this.sideArmCooldown);
+        output.putInt(SIDE_ARM_AGE_KEY, this.sideArmAge);
+        output.putInt(WITHER_SIDE_KEY, this.witherSide);
+        output.putInt(WITHER_HEAD_KEY, this.witherHead);
     }
 
     @Override
     protected void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
         this.riderInitialised = input.getBooleanOr(RIDER_GIVEN_KEY, false);
+        this.sideArmCooldown = Math.max(0, input.getIntOr(SIDE_ARM_COOLDOWN_KEY, 0));
+        this.sideArmAge = Math.max(0, input.getIntOr(SIDE_ARM_AGE_KEY, 0));
+        this.witherSide = Math.floorMod(input.getIntOr(WITHER_SIDE_KEY, 0), 2);
+        this.witherHead = Math.floorMod(input.getIntOr(WITHER_HEAD_KEY, 0), WITHER_HEADS_PER_WING);
+        // The dive flag is owned by the attack goal, which restarts its cycle after a reload; loading a
+        // stale "true" would silence the side arm until the next dive finished.
+        this.bossDiving = false;
     }
 
     /**

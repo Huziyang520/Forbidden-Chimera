@@ -66,7 +66,7 @@ public final class ChimeraExplosion {
     public static void explode(ServerLevel level, @Nullable Entity source, @Nullable Entity protectedEntity,
                                double x, double y, double z, float radius, float protectedEntityFactor) {
         explode(level, source, protectedEntity, x, y, z, radius, protectedEntityFactor,
-                (float) ForbiddenChimeraConfig.get().riderExplosionDamageFactor);
+                (float) ForbiddenChimeraConfig.get().riderExplosionDamageFactorLive());
     }
 
     /**
