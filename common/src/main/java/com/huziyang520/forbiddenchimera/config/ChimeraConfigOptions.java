@@ -3,6 +3,7 @@ package com.huziyang520.forbiddenchimera.config;
 import com.huziyang520.forbiddenchimera.Constants;
 import com.huziyang520.keenlib.config.KeenBusinessConfig;
 import com.huziyang520.keenlib.config.KeenConfigApi;
+import com.huziyang520.keenlib.config.KeenConfigScope;
 import com.huziyang520.keenlib.text.KeenText;
 import net.minecraft.network.chat.Component;
 
@@ -40,7 +41,10 @@ public final class ChimeraConfigOptions {
 
     public static void register() {
         KeenBusinessConfig options = KeenConfigApi.business(Constants.MOD_ID,
-                KeenText.trans(LANG + "title", "Forbidden Chimera"));
+                        KeenText.trans(LANG + "title", "Forbidden Chimera"))
+                // Gameplay values both sides must agree on: a dedicated server reads the same file, so the
+                // spawn table and the damage numbers are not client-only wishes.
+                .scope(KeenConfigScope.COMMON);
 
         // --- 刷怪开关 ---------------------------------------------------------
         options
