@@ -25,3 +25,7 @@ runs
 
 # vscode
 .vscode/
+
+# eclipse project metadata
+.eclipse/
+
