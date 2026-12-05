@@ -19,6 +19,9 @@ import net.minecraft.network.chat.Component;
  * are <b>not</b> registered here (pure geometry, derived constants) stay field-only on purpose: exposing
  * them would only invite players to break their own game.
  *
+ * <p>The options are split into five sections ({@link KeenBusinessConfig#category}); the loader renders
+ * them as collapsible groups, so no single screen holds three dozen rows at once.
+ *
  * <p>Timing: {@code submit()} must run during mod construction, which is where {@link #register()} is
  * called from. It also runs the one-shot migration of the existing JSON config into the spec, so an
  * upgrading player keeps every value they had tuned.
@@ -39,6 +42,10 @@ public final class ChimeraConfigOptions {
         return KeenText.trans(LANG + key + ".tip", fallback);
     }
 
+    private static Component section(String key, String fallback) {
+        return KeenText.trans(LANG + "category." + key, fallback);
+    }
+
     public static void register() {
         KeenBusinessConfig options = KeenConfigApi.business(Constants.MOD_ID,
                         KeenText.trans(LANG + "title", "Forbidden Chimera"))
@@ -47,7 +54,7 @@ public final class ChimeraConfigOptions {
                 .scope(KeenConfigScope.COMMON);
 
         // --- 刷怪开关 ---------------------------------------------------------
-        options
+        options.category("spawn", section("spawn", "Spawning"))
                 .booleanToggle("enablePhantomRiderCreeper", true,
                         label("enable_phantom_rider_creeper", "Phantom Rider Creeper"),
                         tip("enable_phantom_rider_creeper",
@@ -71,10 +78,14 @@ public final class ChimeraConfigOptions {
                 .booleanToggle("enableEndermanPhantom", true,
                         label("enable_enderman_phantom", "Enderman Phantom"),
                         tip("enable_enderman_phantom",
-                                "Teleports out of the way of projectiles; its dive is a plain slam."));
+                                "Teleports out of the way of projectiles; its dive is a plain slam."))
+                .booleanToggle("chimeraSpawnerUsesPhantomGameRule", true,
+                        label("spawner_uses_phantom_gamerule", "Respect doPhantoms"),
+                        tip("spawner_uses_phantom_gamerule",
+                                "Off lets the chimeras spawn even when the vanilla phantom game rule is disabled."));
 
-        // --- 刷怪表权重 -------------------------------------------------------
-        options
+        // --- 刷怪权重与范围 ---------------------------------------------------
+        options.category("weights", section("weights", "Spawn weights and ring"))
                 .intSlider("vanillaSpawnWeight", 4, 0, 50,
                         label("vanilla_spawn_weight", "Plain phantom weight"),
                         tip("vanilla_spawn_weight",
@@ -98,10 +109,7 @@ public final class ChimeraConfigOptions {
                                 "Spawn weight of the Nuclear Creeper Phantom. 1 of 19 by default."))
                 .intSlider("endermanSpawnWeight", 3, 0, 50,
                         label("enderman_spawn_weight", "Enderman Phantom weight"),
-                        tip("enderman_spawn_weight", "Spawn weight of the Enderman Phantom."));
-
-        // --- 刷怪环几何 -------------------------------------------------------
-        options
+                        tip("enderman_spawn_weight", "Spawn weight of the Enderman Phantom."))
                 .intSlider("chimeraSpawnHeight", 20, 1, 80,
                         label("chimera_spawn_height", "Spawn ring height"),
                         tip("chimera_spawn_height",
@@ -115,7 +123,7 @@ public final class ChimeraConfigOptions {
                         tip("chimera_spawn_radius", "Horizontal radius of the spawn ring around the player."));
 
         // --- 变体 -------------------------------------------------------------
-        options
+        options.category("variants", section("variants", "Variants"))
                 .booleanToggle("enableSpearVariant", true,
                         label("enable_spear_variant", "Spear variant"),
                         tip("enable_spear_variant",
@@ -131,19 +139,12 @@ public final class ChimeraConfigOptions {
                         label("knight_variant_chance", "Knight variant chance"),
                         tip("knight_variant_chance", "Chance per freshly spawned Creeper Phantom to be a knight."));
 
-        // --- 行为 -------------------------------------------------------------
-        options
+        // --- 战斗行为 ---------------------------------------------------------
+        options.category("combat", section("combat", "Combat behaviour"))
                 .booleanToggle("attackCreativePlayers", false,
                         label("attack_creative_players", "Attack creative players"),
                         tip("attack_creative_players",
                                 "Off keeps vanilla behaviour. On makes the chimeras hunt you in creative mode - for testing."))
-                .booleanToggle("chimeraSpawnerUsesPhantomGameRule", true,
-                        label("spawner_uses_phantom_gamerule", "Respect doPhantoms"),
-                        tip("spawner_uses_phantom_gamerule",
-                                "Off lets the chimeras spawn even when the vanilla phantom game rule is disabled."));
-
-        // --- 数值 -------------------------------------------------------------
-        options
                 .doubleSlider("throwerHoverTolerance", 2.0D, 0.0D, 8.0D,
                         label("thrower_hover_tolerance", "Thrower hover tolerance"),
                         tip("thrower_hover_tolerance",
@@ -161,7 +162,10 @@ public final class ChimeraConfigOptions {
                 .doubleSlider("diverPassByOvershoot", 3.0D, 0.5D, 12.0D,
                         label("diver_pass_by_overshoot", "Dive pass-by overshoot"),
                         tip("diver_pass_by_overshoot",
-                                "Extra distance past the closest approach before a dive is treated as flown past."))
+                                "Extra distance past the closest approach before a dive is treated as flown past."));
+
+        // --- 核弹与爆炸 -------------------------------------------------------
+        options.category("damage", section("damage", "Nuclear and explosions"))
                 .doubleSlider("nuclearCircleRadius", 12.0D, 2.0D, 32.0D,
                         label("nuclear_circle_radius", "Nuclear circle radius"),
                         tip("nuclear_circle_radius", "Radius of the orbit the Nuclear Creeper Phantom circles at."))
