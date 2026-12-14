@@ -115,7 +115,7 @@ public final class ChimeraSpawner {
 
             // Vanilla insomnia roll: the longer the player has stayed awake, the smaller the chance
             // that random.nextInt(...) still clears the 72000 tick bar.
-            int timeSinceRest = Mth.clamp(
+            int timeSinceRest = Math.clamp(
                     player.getStats().getValue(Stats.CUSTOM.get(Stats.TIME_SINCE_REST)), 1, Integer.MAX_VALUE);
             if (random.nextInt(timeSinceRest) < INSOMNIA_THRESHOLD) {
                 continue;

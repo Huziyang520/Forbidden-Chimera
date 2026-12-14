@@ -5,14 +5,16 @@ import com.huziyang520.forbiddenchimera.item.ChimeraSpawnEggItem;
 import com.huziyang520.forbiddenchimera.item.ForbiddenPlankItem;
 import com.huziyang520.forbiddenchimera.platform.services.ItemRegistrar;
 import java.util.function.Supplier;
+import net.minecraft.core.dispenser.DispenseBehaviorIds;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.SpawnEggItem;
 
 /**
- * Items. In 26.3 spawn eggs are data driven: {@code SpawnEggItem} reads the entity type from the
+ * Items. In 26.x spawn eggs are data driven: {@code SpawnEggItem} reads the entity type from the
  * {@code minecraft:entity_data} component, so the entity type must be attached through
- * {@code Item.Properties#spawnEgg}. The old {@code (EntityType, colorA, colorB, Properties)}
+ * {@code Item.Properties#spawns}. The old {@code (EntityType, colorA, colorB, Properties)}
  * constructor no longer exists.
  *
  * <p>The rider and thrower eggs are {@link ChimeraSpawnEggItem}s instead: those chimeras are vanilla
@@ -43,16 +45,16 @@ public final class ModItems {
                 properties -> new ChimeraSpawnEggItem(properties, ChimeraVariant.THROWER));
 
         creeperPhantomSpawnEgg = registrar.register("creeper_phantom_spawn_egg",
-                properties -> new SpawnEggItem(properties.spawnEgg(ModEntities.creeperPhantom())));
+                properties -> new SpawnEggItem(spawnEgg(properties, ModEntities.creeperPhantom())));
 
         lightningCreeperPhantomSpawnEgg = registrar.register("lightning_creeper_phantom_spawn_egg",
-                properties -> new SpawnEggItem(properties.spawnEgg(ModEntities.lightningCreeperPhantom())));
+                properties -> new SpawnEggItem(spawnEgg(properties, ModEntities.lightningCreeperPhantom())));
 
         nuclearCreeperPhantomSpawnEgg = registrar.register("nuclear_creeper_phantom_spawn_egg",
-                properties -> new SpawnEggItem(properties.spawnEgg(ModEntities.nuclearCreeperPhantom())));
+                properties -> new SpawnEggItem(spawnEgg(properties, ModEntities.nuclearCreeperPhantom())));
 
         endermanPhantomSpawnEgg = registrar.register("enderman_phantom_spawn_egg",
-                properties -> new SpawnEggItem(properties.spawnEgg(ModEntities.endermanPhantom())));
+                properties -> new SpawnEggItem(spawnEgg(properties, ModEntities.endermanPhantom())));
 
         // 禁忌板材: the boss summon item. Stacks to 16 so a few attempts can be carried at once; it is
         // epic rarity to match what it costs to craft.
@@ -69,8 +71,13 @@ public final class ModItems {
         registrar.addToTab(ModCreativeTabs.SPAWN_EGGS, endermanPhantomSpawnEgg);
         registrar.addToTab(ModCreativeTabs.INGREDIENTS, forbiddenPlank);
         Supplier<Item> bossSpawnEgg = registrar.register("boss_lightning_creeper_phantom_knight_spawn_egg",
-                properties -> new SpawnEggItem(properties.spawnEgg(ModEntities.bossLightningCreeperPhantomKnight())));
+                properties -> new SpawnEggItem(spawnEgg(properties, ModEntities.bossLightningCreeperPhantomKnight())));
         registrar.addToTab(ModCreativeTabs.SPAWN_EGGS, bossSpawnEgg);
+    }
+
+    /** Spawn eggs carry their entity type and dispenser behaviour as item properties. */
+    private static Item.Properties spawnEgg(Item.Properties properties, EntityType<?> type) {
+        return properties.spawns(type).dispensed(DispenseBehaviorIds.SPAWN_EGG);
     }
 
     public static Item phantomRiderCreeperSpawnEgg() {

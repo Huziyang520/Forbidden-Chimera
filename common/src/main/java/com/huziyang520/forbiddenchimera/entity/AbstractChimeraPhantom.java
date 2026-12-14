@@ -53,7 +53,7 @@ public abstract class AbstractChimeraPhantom extends Mob implements Enemy, Chime
 
     /** Phantoms are fliers: they neither take fall damage nor climb. */
     @Override
-    protected void checkFallDamage(double ya, boolean onGround, BlockState onState, BlockPos pos) {
+    protected void checkFallDamage(boolean onGround, BlockState onState, BlockPos pos) {
     }
 
     @Override

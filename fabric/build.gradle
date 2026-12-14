@@ -7,10 +7,10 @@ dependencies {
     implementation("net.fabricmc:fabric-loader:${fabric_loader_version}")
     implementation("net.fabricmc.fabric-api:fabric-api:${fabric_version}")
     // GeckoLib only animates the Creeper Phantom; mob1/mob2 reuse the vanilla phantom model.
-    // Plain `implementation`: 26.3 Loom has no modImplementation (official names, nothing to remap).
-    implementation files('../libs/geckolib-fabric-26.3-5.5.6.jar')
+    // Plain `implementation`: Loom has no modImplementation here (official names, nothing to remap).
+    implementation files('../libs/geckolib-fabric-26.4-5.6-alpha-1.jar')
     // Required prerequisite: config storage plus the native config screen (through Forge Config API Port).
-    implementation files('../libs/keenlib-fabric-26.3-0.4.1.263.jar')
+    implementation files('../libs/keenlib-fabric-26.4-0.4.3.264.jar')
 }
 
 loom {

@@ -40,9 +40,9 @@ neoForge {
 
 dependencies {
     // GeckoLib only animates the Creeper Phantom; mob1/mob2 reuse the vanilla phantom model.
-    implementation files('../libs/geckolib-neoforge-26.3-5.5.6.jar')
+    implementation files('../libs/geckolib-neoforge-26.4-5.6-alpha-1.jar')
     // Required prerequisite: config storage plus the native NeoForge config screen.
-    implementation files('../libs/keenlib-neoforge-26.3-0.4.1.263.jar')
+    implementation files('../libs/keenlib-neoforge-26.4-0.4.3.264.jar')
 }
 
 sourceSets.main.resources { srcDir 'src/generated/resources' }
